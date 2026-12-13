@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fedora AI Stack v2.0 — BeOS Manual One-Page</title>
+<style>
+  :root{
+    --beos-blue:#3b6ea5; --beos-blue-dk:#274f7d; --beos-sky:#7fb2e5;
+    --win-bg:#d9d9d9; --win-hi:#ffffff; --win-lo:#6f6f6f;
+    --title-a:#8db4dd; --title-b:#3f76b5;
+    --text:#1a1a1a; --muted:#4c4c4c;
+    --ok:#1d7a34; --warn:#b35c00; --err:#a02020;
+    --mono:"DejaVu Sans Mono","JetBrains Mono",monospace;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; color:var(--text);
+    font:12px/1.5 "Helvetica Neue",Helvetica,"Noto Sans",Arial,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 20% -10%, #5d92c9 0%, transparent 60%),
+      radial-gradient(1000px 700px at 90% 110%, #2c598d 0%, transparent 55%),
+      var(--beos-blue);
+    min-height:100vh; padding:34px 0 60px;
+  }
+  /* ---------- Menu bar ---------- */
+  .menubar{
+    position:fixed; top:0; left:0; right:0; height:26px; z-index:50;
+    display:flex; align-items:center; gap:14px; padding:0 12px;
+    background:linear-gradient(180deg,#f2f2f2,#cfcfcf);
+    border-bottom:1px solid #5a5a5a; box-shadow:0 1px 4px rgba(0,0,0,.4);
+    font-weight:700;
+  }
+  .menubar .bee{width:14px;height:14px;}
+  .menubar a{color:#222;text-decoration:none;padding:2px 8px;border-radius:2px;}
+  .menubar a:hover{background:var(--title-b);color:#fff;}
+  .menubar .right{margin-left:auto;font-weight:400;color:var(--muted);}
+  /* ---------- Workspace / windows ---------- */
+  .desk{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;flex-direction:column;gap:22px;}
+  .win{
+    background:var(--win-bg);
+    border:1px solid #3a3a3a;
+    box-shadow:3px 3px 0 rgba(0,0,0,.35), inset 1px 1px 0 var(--win-hi);
+  }
+  .titlebar{
+    display:flex;align-items:center;gap:8px;
+    background:linear-gradient(180deg,var(--title-a),var(--title-b));
+    color:#fff;font-weight:700;padding:4px 8px;
+    border-bottom:1px solid #2c598d; text-shadow:0 1px 1px rgba(0,0,0,.4);
+    user-select:none;
+  }
+  .titlebar .closebox{
+    width:13px;height:13px;flex:0 0 13px;
+    background:linear-gradient(135deg,#f4f4f4,#b9b9b9);
+    border:1px solid #4a4a4a; box-shadow:inset 1px 1px 0 #fff;
+  }
+  .titlebar .sub{margin-left:auto;font-weight:400;font-size:11px;opacity:.85;}
+  .winbody{padding:14px 16px;}
+  h2{font-size:15px;margin:2px 0 10px;color:var(--beos-blue-dk);}
+  h3{font-size:13px;margin:14px 0 6px;color:var(--beos-blue-dk);}
+  p{margin:6px 0;}
+  a{color:#1c4f8c;}
+  code,.mono{font-family:var(--mono);font-size:11.5px;}
+  .bevel{border:1px solid #7a7a7a;box-shadow:inset 1px 1px 0 #fff, inset -1px -1px 0 #b5b5b5;background:#e9e9e9;padding:10px 12px;}
+  .note{border-left:4px solid var(--title-b);background:#eef4fb;padding:8px 10px;margin:10px 0;}
+  .warn{border-left:4px solid var(--warn);background:#fdf3e4;padding:8px 10px;margin:10px 0;}
+  table{width:100%;border-collapse:collapse;background:#efefef;}
+  th{background:linear-gradient(180deg,#f5f5f5,#d2d2d2);border:1px solid #8f8f8f;padding:5px 8px;text-align:left;font-size:11.5px;}
+  td{border:1px solid #b3b3b3;padding:5px 8px;font-size:11.5px;vertical-align:top;}
+  tr:nth-child(even) td{background:#e6e6e6;}
+  .pill{display:inline-block;padding:1px 7px;font-size:10.5px;font-weight:700;border:1px solid rgba(0,0,0,.35);border-radius:2px;}
+  .pill.svc{background:#dcecfb;color:#1c4f7d;} .pill.db{background:#e5f5dc;color:#22621f;} .pill.file{background:#fdeecd;color:#7a5200;}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:900px){.cols{grid-template-columns:1fr;}}
+  /* ---------- App cards ---------- */
+  .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px;}
+  .app{
+    background:#ededed;border:1px solid #8a8a8a;box-shadow:inset 1px 1px 0 #fff, 2px 2px 0 rgba(0,0,0,.25);
+    padding:10px;display:flex;gap:10px;
+  }
+  .app svg{flex:0 0 44px;width:44px;height:44px;}
+  .app b{font-size:12.5px;}
+  .app .role{color:var(--muted);font-size:11px;display:block;margin:2px 0 4px;}
+  .app .repo{font-family:var(--mono);font-size:10.5px;word-break:break-all;}
+  .kbd{font-family:var(--mono);background:#2b2b2b;color:#9fe89f;padding:1px 6px;border:1px solid #111;border-radius:2px;font-size:11px;}
+  .term{
+    background:#101820;color:#c9e3c9;font-family:var(--mono);font-size:11.5px;line-height:1.55;
+    padding:10px 12px;border:1px solid #000;box-shadow:inset 0 0 0 1px #2c3e3e;overflow-x:auto;white-space:pre;
+  }
+  .term .c{color:#7fb2e5;} .term .y{color:#e8d27f;}
+  footer{color:#cfe0f2;text-align:center;font-size:11px;margin-top:8px;text-shadow:0 1px 2px rgba(0,0,0,.5);}
+  /* ---------- classi aggiuntive ---------- */
+  .app .name{font-weight:700;font-size:12px;margin-top:6px;}
+  .appgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;}
+  .steps{display:flex;flex-direction:column;gap:8px;}
+  .step{display:flex;gap:8px;align-items:flex-start;}
+  .step .n{flex:0 0 20px;height:20px;border-radius:50%;background:var(--beos-blue);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:11px;}
+  .alert{border:1px solid var(--warn);background:#fff6e0;padding:8px 10px;font-size:11.5px;box-shadow:2px 2px 0 rgba(0,0,0,.15);}
+  .alert b{color:var(--warn);}
+  .tree{font-family:var(--mono);font-size:11px;background:#f4f4f4;border:1px solid #9a9a9a;box-shadow:inset 1px 1px 0 #fff;padding:8px 10px;white-space:pre;overflow-x:auto;}
+  .deskbar{position:fixed;left:0;right:0;bottom:0;height:30px;z-index:50;display:flex;align-items:center;gap:10px;padding:0 12px;background:linear-gradient(180deg,#e8e8e8,#c4c4c4);border-top:1px solid #5a5a5a;box-shadow:0 -1px 4px rgba(0,0,0,.35);font-size:11px;overflow-x:auto;white-space:nowrap;}
+  .deskbar .app{padding:2px 8px;background:#f4f4f4;border:1px solid #8a8a8a;box-shadow:inset 1px 1px 0 #fff;}
+  .deskbar .clock{margin-left:auto;font-family:var(--mono);font-weight:700;}
+</style>
+</head>
+<body>
+<div class="menubar">
+  <svg class="bee" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#3b6ea5" stroke="#222"/><path d="M4 8h8M8 4v8" stroke="#ffd94a" stroke-width="2"/></svg>
+  <a href="#panoramica">Panoramica</a><a href="#app">Applicazioni</a><a href="#interconnessioni">Interconnessioni</a><a href="#vault">Vault &amp; DB</a><a href="#env">Ambiente</a><a href="#proc">Procedure</a>
+  <span class="right">Fedora 45 · BeOS-style manual · v2.0.0</span>
+</div>
+<div class="desk">
+
+<!-- ============================ PANORAMICA ============================ -->
+<section class="win" id="panoramica">
+  <div class="titlebar"><span class="closebox"></span>Panoramica — Fedora AI Stack v2.0<span class="sub">manuale operativo · uno per pagina</span></div>
+  <div class="winbody">
+    <div class="cols">
+      <div>
+        <h2>Che cos’è</h2>
+        <p>Un unico script Bash installa e <b>autoconfigura</b> uno stack AI completo su Fedora 45: inferenza locale (Colibri, Unsloth), banche dati (Qdrant, SurrealDB), estrazione documenti (Tika), metaricerca (SearXNG), workflow (Dify), immagini (Forge), agent CLI (Claude Code) e un desktop BeOS-style (Olo).</p>
+        <p><b>Nessuna domanda all’utente:</b> token, password, chiavi, database, cartelle, porte e firewalld vengono rilevati o generati automaticamente. Tutte le credenziali finiscono in un solo file protetto: <span class="kbd">/etc/fedora-ai-stack/secrets.env</span> (chmod 600), riepilogo leggibile in <span class="kbd">/etc/fedora-ai-stack/CREDENZIALI.md</span>.</p>
+        <div class="note"><b>Vault condiviso:</b> <span class="kbd">/opt/ai-shared/knowledge</span> — una banca dati di file (markdown, PDF, immagini, snippet) e oggetti strutturati (SurrealDB + Qdrant) a cui tutti i componenti accedono.</div>
+      </div>
+      <div>
+        <h3>Installazione in una riga</h3>
+        <div class="term">sudo ./fedora-ai-stack-v2.sh install all</div>
+        <h3>Verifica</h3>
+        <div class="term">sudo ./fedora-ai-stack-v2.sh verify all</div>
+        <h3>Cosa fa automaticamente</h3>
+        <div class="bevel" style="font-size:11.5px">
+          ✔ rilevamento GPU Vulkan e scelta modello in base alla RAM<br>
+          ✔ generazione segreti (Unsloth, SurrealDB, Dify, token Claude, SearXNG)<br>
+          ✔ creazione vault <span class="mono">/opt/ai-shared/knowledge</span> con indice <span class="mono">INDEX.md</span><br>
+          ✔ tabelle SurrealDB (project/document/snippet/asset/task/modelreg)<br>
+          ✔ collezione Qdrant <span class="mono">kb_chunks</span><br>
+          ✔ unit systemd, firewalld (solo subnet LAN), contesti SELinux<br>
+          ✔ file env condiviso <span class="mono">/opt/ai-shared/ai-common.env</span><br>
+          ✔ bootstrap admin Dify via API, setup Colibri <span class="mono">--yes</span>, Unsloth silenzioso
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ APPLICAZIONI ============================ -->
+<section class="win" id="app">
+  <div class="titlebar"><span class="closebox"></span>Applicazioni — catalogo stack e interconnessione<span class="sub">logo · ruolo · repo GitHub</span></div>
+  <div class="winbody">
+   <div class="appgrid">
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#1f6feb"/><circle cx="24" cy="20" r="9" fill="#fff"/><rect x="12" y="30" width="24" height="10" rx="3" fill="#fff"/><circle cx="20" cy="19" r="2" fill="#1f6feb"/><circle cx="28" cy="19" r="2" fill="#1f6feb"/></svg><div class="name">Olo Desktop</div><div class="role">Desktop BeOS-style (Rust/Wayland); servizi utente systemd con linger.</div><div class="repo">github.com/benmyles/olo</div></div>
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#ff7a18"/><path d="M14 30c0-8 5-14 10-14s10 6 10 14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="33" r="5" fill="#fff"/></svg><div class="name">Unsloth Studio</div><div class="role">Fine-tuning e studio LLM; installer silenzioso (UNSLOTH_SKIP_AUTOSTART) + unit systemd; password generata.</div><div class="repo">github.com/unslothai/unsloth</div></div>
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#12b886"/><path d="M12 34l14-20 4 6-8 4 12-2-14 20-2-8z" fill="#fff"/></svg><div class="name">Colibri</div><div class="role">Motore inferenza Vulkan multi-GPU; API OpenAI <span class="mono">/v1</span> + Anthropic. Setup 1-passo <span class="mono">start-here.sh --yes</span>; modello scelto in base alla RAM. È il backend di Claude Code.</div><div class="repo">github.com/JustVugg/colibri</div></div>
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#d9480f"/><path d="M24 10l3 9h9l-7 6 2 10-7-5-7 5 2-10-7-6h9z" fill="#fff"/></svg><div class="name">Apache Tika</div><div class="role">Estrazione testo/metadati da PDF, Office, HTML → alimenta il vault (.md). Java 21, jar ufficiale, utente di servizio dedicato.</div><div class="repo">tika.apache.org</div></div>
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#8d6e63"/><path d="M24 8l4 12h12l-10 7 4 13-10-8-10 8 4-13-10-7h12z" fill="#fff"/></svg><div class="name">Claude Code</div><div class="role">CLI agent; configurato via env/profile.d verso Colibri (Anthropic-compatible) con token generato; telemetry off.</div><div class="repo">github.com/anthropics/claude-code</div></div>
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#b23b1e"/><circle cx="24" cy="24" r="11" fill="none" stroke="#fff" stroke-width="4"/><path d="M30 30l8 8" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg><div class="name">Qdrant</div><div class="role">Vector DB; binario nativo (ultima release GitHub), collection <span class="mono">kb_chunks</span> creata automaticamente per la ricerca semantica del vault.</div><div class="repo">github.com/qdrant/qdrant</div></div>
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#30678D"/><circle cx="22" cy="22" r="9" fill="none" stroke="#fff" stroke-width="4"/><path d="M29 29l9 9" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M17 22h10M22 17v10" stroke="#30678D" stroke-width="2"/></svg><div class="name">SearXNG</div><div class="role">Metaricerca privata; secret_key generata, formato JSON abilitato per gli agent; venv + utente di servizio.</div><div class="repo">github.com/searxng/searxng</div></div>
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#ff0089"/><path d="M30 14c-6-3-14 0-14 6s12 4 12 10-8 8-14 5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><div class="name">SurrealDB</div><div class="role">DB multi-modello (documento+grafo) embedded SurrealKV; tabelle del vault (project, document, snippet, asset, task, modelreg) definite a inizio servizio; password generata.</div><div class="repo">github.com/surrealdb/surrealdb</div></div>
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#1c64f2"/><path d="M14 34V14h8a10 10 0 010 20z" fill="none" stroke="#fff" stroke-width="4"/></svg><div class="name">Dify</div><div class="role">Piattaforma workflow RAG via Docker Compose; SECRET_KEY generata, admin bootstrap via API, host-gateway per raggiungere Colibri/Qdrant/SurrealDB sullo host.</div><div class="repo">github.com/langgenius/dify</div></div>
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#7048e8"/><path d="M14 30h20l-3 8H17z" fill="#fff"/><path d="M18 30c0-6 3-10 6-14 3 4 6 8 6 14" fill="#ffb84d"/><circle cx="24" cy="26" r="3" fill="#fff"/></svg><div class="name">SD WebUI Forge</div><div class="role">Generazione immagini; venv Python 3.10 isolato, utente <span class="mono">forge</span>, API <span class="mono">--api</span> per gli agent; modelli in <span class="mono">/opt/ai-shared/models</span>.</div><div class="repo">github.com/lllyasviel/stable-diffusion-webui-forge</div></div>
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#212529"/><rect x="8" y="10" width="32" height="22" rx="2" fill="none" stroke="#4dabf7" stroke-width="3"/><path d="M14 26l6-8 5 5 4-4 5 7" fill="none" stroke="#51cf66" stroke-width="2.5"/><rect x="18" y="36" width="12" height="3" fill="#4dabf7"/></svg><div class="name">Web Dashboard</div><div class="role">Monitor stile Olo/Haiku: telemetria HW/GPU, stato unit systemd, log journalctl, vault e modelli condivisi. Python stdlib, no dipendenze.</div><div class="repo">integrato nello script</div></div>
+
+    <div class="app"><svg viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#343a40"/><path d="M10 16h28v20H10z" fill="none" stroke="#ffd43b" stroke-width="3"/><path d="M10 16l6-6h16l6 6" fill="none" stroke="#ffd43b" stroke-width="3"/><path d="M16 24h16M16 30h10" stroke="#ffd43b" stroke-width="2.5"/></svg><div class="name">Knowledge Vault</div><div class="role">Banca dati di file e oggetti condivisa: <span class="mono">/opt/ai-shared/knowledge</span> (.md, pdf, immagini, snippet) + record SurrealDB + vettori Qdrant.</div><div class="repo">integrato nello script</div></div>
+
+   </div>
+  </div>
+</section>
+
+<!-- ========================= INTERCONNESSIONI ========================= -->
+<section class="win" id="interconnessioni">
+  <div class="titlebar"><span class="closebox"></span>Interconnessione — servizi, cartelle, database, env<span class="sub">flusso dati dello stack</span></div>
+  <div class="winbody">
+   <svg viewBox="0 0 980 560" style="width:100%;height:auto" font-family="DejaVu Sans,Helvetica,sans-serif" font-size="12">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#22344a"/></marker>
+      <marker id="arrY" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b58900"/></marker>
+    </defs>
+
+    <!-- colonne: CLIENT / SERVIZI / DATI -->
+    <rect x="10" y="10" width="960" height="540" rx="6" fill="#eef1f4" stroke="#9aa4ae"/>
+    <text x="30" y="36" font-weight="bold" fill="#334">Client &amp; Agent</text>
+    <text x="370" y="36" font-weight="bold" fill="#334">Servizi (systemd / docker)</text>
+    <text x="730" y="36" font-weight="bold" fill="#334">Dati condivisi</text>
+
+    <!-- client -->
+    <rect x="30" y="60" width="180" height="44" rx="4" fill="#cde3fb" stroke="#3b6ea5"/><text x="45" y="79" font-weight="bold">Claude Code</text><text x="45" y="95" fill="#456" font-size="11">ANTHROPIC_BASE_URL → Colibri</text>
+    <rect x="30" y="120" width="180" height="44" rx="4" fill="#cde3fb" stroke="#3b6ea5"/><text x="45" y="139" font-weight="bold">Dify (workflow)</text><text x="45" y="155" fill="#456" font-size="11">host.docker.internal → host</text>
+    <rect x="30" y="180" width="180" height="44" rx="4" fill="#cde3fb" stroke="#3b6ea5"/><text x="45" y="199" font-weight="bold">Unsloth Studio</text><text x="45" y="215" fill="#456" font-size="11">:8888 · finetuning</text>
+    <rect x="30" y="240" width="180" height="44" rx="4" fill="#cde3fb" stroke="#3b6ea5"/><text x="45" y="259" font-weight="bold">Dashboard</text><text x="45" y="275" fill="#456" font-size="11">:9001 · telemetria + vault</text>
+    <rect x="30" y="300" width="180" height="44" rx="4" fill="#cde3fb" stroke="#3b6ea5"/><text x="45" y="319" font-weight="bold">Olo Desktop</text><text x="45" y="335" fill="#456" font-size="11">servizi utente --user</text>
+
+    <!-- servizi -->
+    <rect x="300" y="60" width="200" height="52" rx="4" fill="#d8f3dc" stroke="#2d6a4f"/><text x="315" y="80" font-weight="bold">Colibri :8080</text><text x="315" y="96" fill="#345" font-size="11">OpenAI /v1 + Anthropic API</text><text x="315" y="108" fill="#345" font-size="10">Vulkan multi-GPU · modello auto</text>
+    <rect x="300" y="130" width="200" height="44" rx="4" fill="#d8f3dc" stroke="#2d6a4f"/><text x="315" y="149" font-weight="bold">Tika :9998</text><text x="315" y="165" fill="#345" font-size="11">estrazione testo → .md</text>
+    <rect x="300" y="192" width="200" height="44" rx="4" fill="#d8f3dc" stroke="#2d6a4f"/><text x="315" y="211" font-weight="bold">SearXNG :8889</text><text x="315" y="227" fill="#345" font-size="11">ricerca web (JSON API)</text>
+    <rect x="300" y="254" width="200" height="44" rx="4" fill="#d8f3dc" stroke="#2d6a4f"/><text x="315" y="273" font-weight="bold">Qdrant :6333/:6334</text><text x="315" y="289" fill="#345" font-size="11">vettori kb_chunks</text>
+    <rect x="300" y="316" width="200" height="44" rx="4" fill="#d8f3dc" stroke="#2d6a4f"/><text x="315" y="335" font-weight="bold">SurrealDB :8000</text><text x="315" y="351" fill="#345" font-size="11">ai_stack/knowledge</text>
+    <rect x="300" y="378" width="200" height="44" rx="4" fill="#d8f3dc" stroke="#2d6a4f"/><text x="315" y="397" font-weight="bold">Forge :7860</text><text x="315" y="413" fill="#345" font-size="11">immagini (API)</text>
+    <rect x="300" y="440" width="200" height="44" rx="4" fill="#e5dbff" stroke="#5f3dc4"/><text x="315" y="459" font-weight="bold">Dify (docker) :9111</text><text x="315" y="475" fill="#345" font-size="11">compose + SECRET_KEY</text>
+
+    <!-- dati -->
+    <rect x="620" y="60" width="330" height="120" rx="4" fill="#fff3bf" stroke="#b58900"/><text x="635" y="80" font-weight="bold">/opt/ai-shared/knowledge (vault)</text><text x="635" y="98" fill="#543" font-size="11">projects/&lt;p&gt;/{docs,pdf,images,snippets}</text><text x="635" y="114" fill="#543" font-size="11">shared/ · inbox/ · snippets/ · archive/</text><text x="635" y="130" fill="#543" font-size="11">INDEX.md + README.md per cartella</text><text x="635" y="150" fill="#543" font-size="11">file .md (testo), pdf puliti, immagini</text><text x="635" y="166" fill="#543" font-size="11">setgid 2775 · gruppo aigroup</text>
+    <rect x="620" y="200" width="330" height="80" rx="4" fill="#fff3bf" stroke="#b58900"/><text x="635" y="220" font-weight="bold">/opt/ai-shared/huggingface + models</text><text x="635" y="238" fill="#543" font-size="11">HF_HOME / HF_HUB_CACHE condivisi</text><text x="635" y="254" fill="#543" font-size="11">colibri-models/ · Forge Stable-diffusion/</text><text x="635" y="270" fill="#543" font-size="11">datasets/</text>
+    <rect x="620" y="300" width="330" height="70" rx="4" fill="#ffe3e3" stroke="#c92a2a"/><text x="635" y="320" font-weight="bold">/etc/fedora-ai-stack/</text><text x="635" y="338" fill="#633" font-size="11">stack.conf (parametri, 644)</text><text x="635" y="354" fill="#633" font-size="11">secrets.env (segreti, 600) · CREDENZIALI.md</text>
+    <rect x="620" y="390" width="330" height="70" rx="4" fill="#ffe3e3" stroke="#c92a2a"/><text x="635" y="410" font-weight="bold">/opt/ai-shared/ai-common.env</text><text x="635" y="428" fill="#633" font-size="11">EnvironmentFile di tutte le unit systemd</text><text x="635" y="444" fill="#633" font-size="11">endpoint *_URL, token, porte, GPU list</text>
+    <rect x="620" y="480" width="330" height="56" rx="4" fill="#dee2e6" stroke="#495057"/><text x="635" y="500" font-weight="bold">/var/log/fedora-ai-stack/</text><text x="635" y="518" fill="#333" font-size="11">log installer + colibri-setup.log · journalctl</text>
+
+    <!-- frecce client→servizi -->
+    <path d="M210 82 H300" stroke="#22344a" stroke-width="2" marker-end="url(#arr)"/>
+    <path d="M210 142 C250 142 260 462 300 462" stroke="#22344a" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+    <path d="M210 202 H300" stroke="#22344a" stroke-width="2" marker-end="url(#arr)" transform="translate(0,26)"/>
+    <path d="M210 262 H300" stroke="#22344a" stroke-width="2" marker-end="url(#arr)" transform="translate(0,90)"/>
+
+    <!-- servizi→dati -->
+    <path d="M500 86 H620" stroke="#b58900" stroke-width="2" marker-end="url(#arrY)"/>
+    <path d="M500 152 H620" stroke="#b58900" stroke-width="2" marker-end="url(#arrY)"/>
+    <path d="M500 214 C560 214 560 270 620 270" stroke="#b58900" stroke-width="2" fill="none" marker-end="url(#arrY)"/>
+    <path d="M500 276 H560 C590 276 590 330 620 330" stroke="#b58900" stroke-width="2" fill="none" marker-end="url(#arrY)"/>
+    <path d="M500 338 H620" stroke="#b58900" stroke-width="2" marker-end="url(#arrY)"/>
+    <path d="M500 400 C580 400 580 240 620 240" stroke="#b58900" stroke-width="2" fill="none" marker-end="url(#arrY)"/>
+    <path d="M500 462 C590 462 600 150 620 150" stroke="#b58900" stroke-width="2" fill="none" marker-end="url(#arrY)"/>
+
+    <!-- env→servizi -->
+    <path d="M620 425 C560 425 560 100 500 100" stroke="#c92a2a" stroke-width="1.5" stroke-dasharray="5 4" fill="none" marker-end="url(#arr)"/>
+    <text x="520" y="530" fill="#678" font-size="11">linee gialle = accesso dati · tratteggiato rosso = EnvironmentFile/segreti letti dai servizi · tutto filtrato da firewalld (subnet LAN)</text>
+   </svg>
+  </div>
+</section>
+
+<!-- ========================= VAULT & DB ========================= -->
+<section class="win" id="vault">
+  <div class="titlebar"><span class="closebox"></span>Banca dati del vault — file, oggetti, vettori<span class="sub">tutti i componenti vi accedono</span></div>
+  <div class="winbody">
+   <div class="cols">
+    <div>
+     <h3>Struttura file — /opt/ai-shared/knowledge</h3>
+     <div class="tree">
+/opt/ai-shared/knowledge/&#8202;
+├── INDEX.md&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# indice generale
+├── projects/&#8202;
+│&nbsp;&nbsp; └── &lt;progetto&gt;/&#8202;
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ├── docs/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; # testi .md
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ├── pdf/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; # PDF puliti
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ├── images/&nbsp;&nbsp;&nbsp;&nbsp; # immagini
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; └── snippets/&nbsp;&nbsp;&nbsp; # codice .sh/.py/.json/.yaml
+├── shared/&#8202;(stessa struttura: docs, pdf, images, snippets)
+├── inbox/&#8202;(stessa struttura — Tika converte in .md)
+├── snippets/ · models/ · datasets/ · archive/
+     </div>
+     <h3 style="margin-top:10px">Formati</h3>
+     <div class="tree">testi&nbsp;&nbsp;&nbsp; .md (Markdown, sorgente unica)
+pdf&nbsp;&nbsp;&nbsp;&nbsp; impaginati e puliti (export da .md)
+immagini .png/.jpg con nome = record
+snippet estensione del linguaggio
+record&nbsp;&nbsp; SurrealDB puntano ai file via path</div>
+    </div>
+    <div>
+     <h3>Oggetti — SurrealDB (ns ai_stack · db knowledge)</h3>
+     <table>
+       <tr><th>Tabella</th><th>Campi principali</th></tr>
+       <tr><td class="mono">project</td><td class="mono">name, slug, status, summary</td></tr>
+       <tr><td class="mono">document</td><td class="mono">title, path (.md), mime, text, lang</td></tr>
+       <tr><td class="mono">snippet</td><td class="mono">lang, code, path</td></tr>
+       <tr><td class="mono">asset</td><td class="mono">path (pdf/immagini), kind, caption</td></tr>
+     </table>
+     <h3 style="margin-top:10px">Ricerca semantica — Qdrant</h3>
+     <table>
+       <tr><th>Collezione</th><th>Vettore</th></tr>
+       <tr><td class="mono">kb_chunks</td><td class="mono">dim = QDRANT_KB_VECTOR_SIZE (auto se vuoto)</td></tr>
+     </table>
+     <div class="alert" style="margin-top:10px"><b>NOTA</b> — l'init del vault (<span class="mono">install kb</span> o prima installazione) è idempotente: tabelle, collezione e seed non vengono duplicati.</div>
+    </div>
+   </div>
+  </div>
+</section>
+
+<!-- ========================= AMBIENTE ========================= -->
+<section class="win" id="env">
+  <div class="titlebar"><span class="closebox"></span>Variabili d'ambiente e file di configurazione<span class="sub">autoconfigurazione</span></div>
+  <div class="winbody">
+   <div class="cols">
+    <div>
+     <h3>/opt/ai-shared/ai-common.env — EnvironmentFile di tutte le unit</h3>
+     <div class="term">HF_HOME=/opt/ai-shared/huggingface
+HF_HUB_CACHE=.../huggingface/hub
+COLIBRI_URL=http://127.0.0.1:8080/v1
+QDRANT_URL=http://127.0.0.1:6333
+SURREAL_URL=http://127.0.0.1:8000
+TIKA_URL=http://127.0.0.1:9998
+SEARXNG_URL=http://127.0.0.1:8889
+FORGE_URL=http://127.0.0.1:7860
+KB_DIR=/opt/ai-shared/knowledge
+KB_NS=ai_stack · KB_DB=knowledge
+ANTHROPIC_BASE_URL/AuthToken/Model (→ Colibri)
+UNSLOTH_STUDIO_PASSWORD (da secrets.env)</div>
+     <div class="alert"><b>ATTENZIONE</b> — i segreti stanno in <span class="mono">/etc/fedora-ai-stack/secrets.env</span> (chmod 600), generati con <span class="mono">openssl rand</span>: mai in stack.conf né nel log.</div>
+    </div>
+    <div>
+     <h3>File di configurazione</h3>
+     <table>
+       <tr><th>File</th><th>Contenuto</th></tr>
+       <tr><td class="mono">stack.conf</td><td class="mono">porte, percorsi, repo, subnet</td></tr>
+       <tr><td class="mono">secrets.env</td><td class="mono">password e token generati</td></tr>
+       <tr><td class="mono">CREDENZIALI.md</td><td class="mono">tabella riepilogativa (600)</td></tr>
+       <tr><td class="mono">*.service</td><td class="mono">/etc/systemd/system (system) e ~/.config/systemd/user (Olo)</td></tr>
+       <tr><td class="mono">firewalld</td><td class="mono">rich rule per subnet LAN per porta</td></tr>
+       <tr><td class="mono">SELinux</td><td class="mono">fcontext bin_t sui binari in /opt</td></tr>
+     </table>
+     <h3 style="margin-top:10px">Porte e binding</h3>
+     <div class="tree">9001 dashboard · 8888 unsloth · 8080 colibri
+9998 tika · 6333/6334 qdrant · 8889 searxng
+8000 surrealdb (solo 127.0.0.1)
+9111 dify · 7860 forge</div>
+    </div>
+   </div>
+  </div>
+</section>
+
+<!-- ========================= PROCEDURE ========================= -->
+<section class="win" id="proc">
+  <div class="titlebar"><span class="closebox"></span>Procedure — installazione, verifica, rimozione<span class="sub">stile procedura aeronautica</span></div>
+  <div class="winbody">
+   <div class="cols">
+    <div>
+     <h3>Installazione completa</h3>
+     <div class="steps">
+       <div class="step"><span class="n">1</span><div><span class="mono">sudo ./fedora-ai-stack-v2.sh install all</span><br>installa e autoconfigura ogni componente: segreti generati, DB creati, cartelle create, servizi abilitati.</div></div>
+       <div class="step"><span class="n">2</span><div><span class="mono">sudo ./fedora-ai-stack-v2.sh verify all</span><br>verifica unit, porte, KB, servizi utente Olo e binari globali.</div></div>
+       <div class="step"><span class="n">3</span><div>Consultare <span class="mono">CREDENZIALI.md</span> per le password; log in <span class="mono">/var/log/fedora-ai-stack/</span>.</div></div>
+     </div>
+     <div class="alert" style="margin-top:10px"><b>ATTENZIONE</b> — mai usare <span class="mono">--purge</span> senza backup: elimina dati, modelli e database.</div>
+    </div>
+    <div>
+     <h3>Azioni per componente</h3>
+     <table>
+       <tr><th>Azione</th><th>Effetto</th></tr>
+       <tr><td class="mono">install X</td><td>installa, autoconfigura e avvia</td></tr>
+       <tr><td class="mono">remove X</td><td>ferma e disabilita il servizio</td></tr>
+       <tr><td class="mono">remove X --purge</td><td>elimina anche dati/repo/venv</td></tr>
+       <tr><td class="mono">verify X|all</td><td>diagnostica stato e porte</td></tr>
+       <tr><td class="mono">(senza argomenti)</td><td>menu TUI senza input richiesti</td></tr>
+     </table>
+     <div class="alert" style="margin-top:10px"><b>NOTA</b> — nessuna domanda interattiva: tutto è rilevato o generato automaticamente (GPU, modello, token, DB, cartelle).</div>
+    </div>
+   </div>
+  </div>
+</section>
+
+<!-- ========================= DESKBAR ========================= -->
+<div class="deskbar">
+  <span class="app">🐝 Olo</span><span class="app">🦥 Unsloth</span><span class="app">🐦 Colibri</span><span class="app">🪶 Tika</span><span class="app">✳ Claude</span><span class="app">◉ Qdrant</span><span class="app">🔍 SearXNG</span><span class="app">🗄 SurrealDB</span><span class="app">🧩 Dify</span><span class="app">⚒ Forge</span>
+  <span class="clock" id="clock">--:--:--</span>
+</div>
+
+<script>
+function tick(){var d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('it-IT');}
+tick();setInterval(tick,1000);
+document.querySelectorAll('.titlebar .closebox').forEach(function(b){b.addEventListener('click',function(){b.closest('.win').style.display='none';});});
+</script>
+</body>
+</html>
