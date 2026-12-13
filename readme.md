@@ -1,5 +1,5 @@
-# MANUALE DI ESERCIZIO — FEDORA AI STACK v2.0
-## Workstation AI Fedora 45 + Olo Desktop — Autoconfigurazione Completa
+#  FEDORA AI STACK 
+## Workstation AI 
 
 | | |
 |---|---|
