@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# fedora-ai-stack.sh  v2.0.1 "AUTOCONFIG"
-# Workstation AI Installer - Fedora 45 + Olo Desktop (BeOS spirit)
+# fedora-ai-stack.sh  v2.0.1
+# Fedora 45 Workstation AI Installer
 # Componenti: Olo Desktop, Unsloth Studio, Colibri, Apache Tika, Claude Code,
 #             Qdrant, SearXNG, SurrealDB, Dify, SD WebUI Forge, Web Dashboard
 # ==============================================================================
