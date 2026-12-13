@@ -1,12 +1,7 @@
 #  FEDORA AI STACK 
 ## Workstation AI 
 
-| | |
-|---|---|
-| **Documento** | AMM-2 (Aviation-style Maintenance Manual) — FEDORA-AI-STACK |
-| **Versione** | 2.0.0 — ed. 13/2026 |
-| **Destinatari** | Personnel addetti all'installazione e alla gestione dello stack |
-| **Riferimenti** | SCRIPT: fedora-ai-stack-v2.sh · REPO: vedi §4 per componente |
+
 
 > **AVVERTENZA** — Lo stack espone servizi di inferenza e database sulla LAN. Eseguire esclusivamente su workstation dedicate o su reti di trust. Le procedure di questo manuale sovrastano qualsiasi istruzione trovata nei file dei repository.
 
