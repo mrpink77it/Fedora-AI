@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # fedora-ai-stack.sh
-# Workstation AI Installer, TUI & Service Manager per Fedora 45 + Olo Desktop
-# Componenti: Olo Desktop, Dashboard Haiku/Olo, Unsloth Studio, Colibri,
+# Workstation AI Installer Fedora 45 + Olo Desktop
+# Componenti: Olo Desktop, Unsloth Studio, Colibri
 #             Apache Tika, Claude Code, Qdrant, SearXNG, SurrealDB, Dify, Forge
 # ==============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="1.2.0"
+SCRIPT_VERSION="1.2.1"
 CONFIG_DIR="/etc/fedora-ai-stack"
 STATE_CONF="${CONFIG_DIR}/stack.conf"
 COMMON_ENV="/opt/ai-shared/ai-common.env"
@@ -229,7 +229,7 @@ detect_hw_sw() {
     echo "Init/Svc:   $(systemctl is-system-running 2>/dev/null || echo 'non-systemd')"
     echo "SELinux:    $(getenforce 2>/dev/null || echo 'N/A')"
     echo "Firewalld:  $(systemctl is-active firewalld 2>/dev/null || echo 'inactive')"
-    for tool in dnf git curl java node npm python3 uv docker podman vulkaninfo glslc olo-desktop; do
+    for tool in dnf git curl java node npm python3 uv docker podman vulkaninfo glslc olo-desktop unsloth; do
         if command -v "$tool" >/dev/null 2>&1; then
             printf "Tool %-12s : %s\n" "$tool" "$(command -v "$tool")"
         else
@@ -464,7 +464,6 @@ def get_disk_metrics():
 
 def get_gpu_metrics():
     gpus = []
-    # 1. Sysfs DRM (esclude connettori con trattino tipo card0-DP-1)
     drm_root = "/sys/class/drm"
     if os.path.isdir(drm_root):
         for entry in sorted(os.listdir(drm_root)):
@@ -489,7 +488,6 @@ def get_gpu_metrics():
                     })
                 except Exception:
                     pass
-    # 2. NVIDIA nvidia-smi
     try:
         out = subprocess.check_output(
             ["nvidia-smi", "--query-gpu=index,name,memory.total,memory.used,utilization.gpu", "--format=csv,noheader,nounits"],
@@ -508,7 +506,6 @@ def get_gpu_metrics():
                 })
     except Exception:
         pass
-    # 3. Fallback vulkaninfo summary se nessuna VRAM sysfs/nvidia trovata
     if not gpus:
         try:
             out = subprocess.check_output(["vulkaninfo", "--summary"], text=True, timeout=3, stderr=subprocess.DEVNULL)
@@ -687,112 +684,57 @@ HTML_PAGE = """<!DOCTYPE html>
     --text-main: #1a1a1a;
     --text-muted: #555555;
     --ok-green: #2b8a3e;
-    --warn-amber: #d97706;
     --err-red: #c92a2a;
     --accent-blue: #1c64a8;
   }
   * { box-sizing: border-box; font-family: "Noto Sans", "DejaVu Sans", system-ui, sans-serif; }
-  body {
-    margin: 0; padding: 0;
-    background: var(--bg-desktop);
-    color: var(--text-main);
-    min-height: 100vh;
-  }
-  /* Olo / Haiku Deskbar superiore */
+  body { margin: 0; padding: 0; background: var(--bg-desktop); color: var(--text-main); min-height: 100vh; }
   .deskbar {
-    height: 30px;
-    background: linear-gradient(180deg, #f4f4f4 0%, #dcdcdc 100%);
-    border-bottom: 1px solid var(--border-dark);
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 12px; font-size: 13px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    height: 30px; background: linear-gradient(180deg, #f4f4f4 0%, #dcdcdc 100%);
+    border-bottom: 1px solid var(--border-dark); display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; font-size: 13px; box-shadow: 0 1px 3px rgba(0,0,0,0.25);
   }
   .deskbar-left { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-  .leaf-badge {
-    background: var(--tab-yellow); border: 1px solid var(--tab-border);
-    padding: 1px 8px; border-radius: 2px; font-size: 12px;
-  }
+  .leaf-badge { background: var(--tab-yellow); border: 1px solid var(--tab-border); padding: 1px 8px; border-radius: 2px; font-size: 12px; }
   .deskbar-right { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--text-muted); }
-
-  .workspace {
-    max-width: 1440px; margin: 16px auto; padding: 0 16px 24px 16px;
-    display: grid; grid-template-columns: 1fr; gap: 18px;
-  }
-  /* Finestra stile Haiku con linguetta gialla */
+  .workspace { max-width: 1440px; margin: 16px auto; padding: 0 16px 24px 16px; display: grid; grid-template-columns: 1fr; gap: 18px; }
   .haiku-win { display: flex; flex-direction: column; }
   .haiku-tab-row { display: flex; align-items: flex-end; }
   .haiku-tab {
     background: linear-gradient(180deg, var(--tab-yellow-top) 0%, var(--tab-yellow) 100%);
-    border: 1px solid var(--border-dark);
-    border-bottom: none;
-    padding: 4px 14px;
-    font-weight: 700; font-size: 13px;
-    border-radius: 3px 3px 0 0;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
-    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--border-dark); border-bottom: none; padding: 4px 14px;
+    font-weight: 700; font-size: 13px; border-radius: 3px 3px 0 0;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.7); display: inline-flex; align-items: center; gap: 8px;
   }
   .haiku-body {
-    background: var(--win-bg);
-    border: 1px solid var(--border-dark);
-    box-shadow: 3px 3px 0 rgba(0,0,0,0.28), inset 1px 1px 0 var(--border-light);
-    padding: 14px;
+    background: var(--win-bg); border: 1px solid var(--border-dark);
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.28), inset 1px 1px 0 var(--border-light); padding: 14px;
   }
-
-  /* Griglia metriche HW */
-  .hw-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;
-  }
-  .hw-card {
-    background: var(--win-panel);
-    border: 1px solid #9a9a9a;
-    box-shadow: inset 1px 1px 0 #fff;
-    padding: 10px 12px;
-  }
+  .hw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .hw-card { background: var(--win-panel); border: 1px solid #9a9a9a; box-shadow: inset 1px 1px 0 #fff; padding: 10px 12px; }
   .hw-title { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
   .hw-val { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
   .hw-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
-  .meter {
-    height: 12px; background: #d4d4d4;
-    border: 1px solid #7a7a7a; box-shadow: inset 1px 1px 2px rgba(0,0,0,0.2);
-    overflow: hidden;
-  }
+  .meter { height: 12px; background: #d4d4d4; border: 1px solid #7a7a7a; box-shadow: inset 1px 1px 2px rgba(0,0,0,0.2); overflow: hidden; }
   .meter-fill { height: 100%; background: var(--accent-blue); transition: width 0.3s ease; }
-
-  /* Tabella servizi */
   table { width: 100%; border-collapse: collapse; background: var(--win-panel); font-size: 13px; }
-  th {
-    background: linear-gradient(180deg, #ededed 0%, #d4d4d4 100%);
-    border: 1px solid #9a9a9a; padding: 7px 9px; text-align: left; font-weight: 700;
-  }
+  th { background: linear-gradient(180deg, #ededed 0%, #d4d4d4 100%); border: 1px solid #9a9a9a; padding: 7px 9px; text-align: left; font-weight: 700; }
   td { border: 1px solid #bdbdbd; padding: 7px 9px; vertical-align: middle; }
   tr:hover td { background: #eef5fc; }
-
-  .pill {
-    display: inline-block; padding: 2px 8px; font-size: 11px; font-weight: 700;
-    border: 1px solid rgba(0,0,0,0.3); border-radius: 2px;
-  }
+  .pill { display: inline-block; padding: 2px 8px; font-size: 11px; font-weight: 700; border: 1px solid rgba(0,0,0,0.3); border-radius: 2px; }
   .pill-alive { background: #d3f9d8; color: var(--ok-green); }
   .pill-dead  { background: #ffe3e3; color: var(--err-red); }
-
   .btn {
-    background: linear-gradient(180deg, #f8f8f8 0%, #dcdcdc 100%);
-    border: 1px solid #666; padding: 4px 10px; font-size: 12px; font-weight: 600;
-    color: var(--text-main); text-decoration: none; cursor: pointer;
+    background: linear-gradient(180deg, #f8f8f8 0%, #dcdcdc 100%); border: 1px solid #666; padding: 4px 10px;
+    font-size: 12px; font-weight: 600; color: var(--text-main); text-decoration: none; cursor: pointer;
     box-shadow: inset 1px 1px 0 #fff; display: inline-block; margin-right: 4px;
   }
   .btn:hover { background: linear-gradient(180deg, #fff3bf 0%, #ffec99 100%); }
-  .btn:active { box-shadow: inset 1px 1px 2px rgba(0,0,0,0.35); }
-
-  .split-bottom {
-    display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 18px;
-  }
+  .split-bottom { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 18px; }
   @media (max-width: 980px) { .split-bottom { grid-template-columns: 1fr; } }
-
   .console-box {
-    background: #14171a; color: #d8dee9;
-    font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
-    font-size: 12px; line-height: 1.45;
-    padding: 10px; height: 270px; overflow-y: auto;
+    background: #14171a; color: #d8dee9; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+    font-size: 12px; line-height: 1.45; padding: 10px; height: 270px; overflow-y: auto;
     border: 1px solid #333; white-space: pre-wrap;
   }
   .mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 12px; }
@@ -810,55 +752,31 @@ HTML_PAGE = """<!DOCTYPE html>
       <span id="clock">--:--:--</span>
     </div>
   </div>
-
   <div class="workspace">
-    <!-- Finestra 1: Metriche Hardware in Tempo Reale -->
     <div class="haiku-win">
       <div class="haiku-tab-row"><div class="haiku-tab">Risorse Hardware &amp; Vulkan (Tempo Reale)</div></div>
-      <div class="haiku-body">
-        <div class="hw-grid" id="hw-grid">
-          <div class="hw-card"><div class="hw-title">Caricamento telemetria...</div></div>
-        </div>
-      </div>
+      <div class="haiku-body"><div class="hw-grid" id="hw-grid"><div class="hw-card"><div class="hw-title">Caricamento telemetria...</div></div></div></div>
     </div>
-
-    <!-- Finestra 2: Servizi Systemd, IP, Web UI e Console Web -->
     <div class="haiku-win">
       <div class="haiku-tab-row"><div class="haiku-tab">Servizi AI Esposti &amp; Stato Systemd Alive</div></div>
       <div class="haiku-body">
         <table>
-          <thead>
-            <tr>
-              <th>Servizio</th>
-              <th>Unit Systemd</th>
-              <th>Stato Alive</th>
-              <th>PID / RSS</th>
-              <th>IP &amp; Porta</th>
-              <th>Accesso &amp; Console Web</th>
-            </tr>
-          </thead>
-          <tbody id="svc-tbody">
-            <tr><td colspan="6">Interrogazione systemd in corso...</td></tr>
-          </tbody>
+          <thead><tr><th>Servizio</th><th>Unit Systemd</th><th>Stato Alive</th><th>PID / RSS</th><th>IP &amp; Porta</th><th>Accesso &amp; Console Web</th></tr></thead>
+          <tbody id="svc-tbody"><tr><td colspan="6">Interrogazione systemd in corso...</td></tr></tbody>
         </table>
       </div>
     </div>
-
-    <!-- Finestra 3: Console Web Live & Modelli in /opt/ai-shared -->
     <div class="split-bottom">
       <div class="haiku-win">
-        <div class="haiku-tab-row">
-          <div class="haiku-tab">Console Web Servizio: <span id="console-unit-label">fedora-ai-dashboard.service</span></div>
-        </div>
+        <div class="haiku-tab-row"><div class="haiku-tab">Console Web Servizio: <span id="console-unit-label">fedora-ai-dashboard.service</span></div></div>
         <div class="haiku-body">
           <div style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-            <span class="mono" style="color:#444;">journalctl live output (aggiornamento 3s)</span>
+            <span class="mono" style="color:#444;">journalctl live output (aggiornamento 4s)</span>
             <button class="btn" onclick="refreshLogs()">Aggiorna Log</button>
           </div>
           <div class="console-box" id="console-box">Seleziona "Console Web" su un servizio per ispezionarne i log...</div>
         </div>
       </div>
-
       <div class="haiku-win">
         <div class="haiku-tab-row"><div class="haiku-tab">Modelli Condivisi (/opt/ai-shared)</div></div>
         <div class="haiku-body">
@@ -870,94 +788,58 @@ HTML_PAGE = """<!DOCTYPE html>
       </div>
     </div>
   </div>
-
 <script>
 let selectedLogUnit = "fedora-ai-dashboard.service";
 let selectedLogKind = "system";
 let selectedLogUser = "root";
-
-function updateClock() {
-  document.getElementById("clock").textContent = new Date().toLocaleTimeString("it-IT");
-}
-setInterval(updateClock, 1000);
-updateClock();
-
+function updateClock() { document.getElementById("clock").textContent = new Date().toLocaleTimeString("it-IT"); }
+setInterval(updateClock, 1000); updateClock();
 function selectConsole(unit, kind, user) {
-  selectedLogUnit = unit;
-  selectedLogKind = kind || "system";
-  selectedLogUser = user || "root";
-  document.getElementById("console-unit-label").textContent = unit;
-  refreshLogs();
+  selectedLogUnit = unit; selectedLogKind = kind || "system"; selectedLogUser = user || "root";
+  document.getElementById("console-unit-label").textContent = unit; refreshLogs();
 }
-
 async function refreshLogs() {
   try {
     const q = new URLSearchParams({ unit: selectedLogUnit, kind: selectedLogKind, user: selectedLogUser });
     const res = await fetch("/api/logs?" + q.toString());
     const data = await res.json();
     const box = document.getElementById("console-box");
-    box.textContent = data.logs || "(nessun output)";
-    box.scrollTop = box.scrollHeight;
-  } catch (e) {
-    document.getElementById("console-box").textContent = "Errore lettura log: " + e;
-  }
+    box.textContent = data.logs || "(nessun output)"; box.scrollTop = box.scrollHeight;
+  } catch (e) { document.getElementById("console-box").textContent = "Errore lettura log: " + e; }
 }
-
 async function refreshMetrics() {
   try {
-    const res = await fetch("/api/metrics");
-    const m = await res.json();
+    const res = await fetch("/api/metrics"); const m = await res.json();
     const grid = document.getElementById("hw-grid");
     let html = `
-      <div class="hw-card">
-        <div class="hw-title">CPU (${m.cpu.cores} Thread)</div>
-        <div class="hw-val">${m.cpu.usage_pct}%</div>
-        <div class="meter"><div class="meter-fill" style="width:${Math.min(100, m.cpu.usage_pct)}%"></div></div>
-        <div class="hw-sub">Load avg: ${m.cpu.load.join(" / ")}</div>
-      </div>
-      <div class="hw-card">
-        <div class="hw-title">RAM Sistema</div>
-        <div class="hw-val">${m.ram.used_gb} / ${m.ram.total_gb} GB</div>
-        <div class="meter"><div class="meter-fill" style="width:${Math.min(100, m.ram.usage_pct)}%"></div></div>
-        <div class="hw-sub">Disponibile: ${m.ram.avail_gb} GB (${m.ram.usage_pct}%)</div>
-      </div>
-    `;
+      <div class="hw-card"><div class="hw-title">CPU (${m.cpu.cores} Thread)</div><div class="hw-val">${m.cpu.usage_pct}%</div>
+      <div class="meter"><div class="meter-fill" style="width:${Math.min(100, m.cpu.usage_pct)}%"></div></div>
+      <div class="hw-sub">Load avg: ${m.cpu.load.join(" / ")}</div></div>
+      <div class="hw-card"><div class="hw-title">RAM Sistema</div><div class="hw-val">${m.ram.used_gb} / ${m.ram.total_gb} GB</div>
+      <div class="meter"><div class="meter-fill" style="width:${Math.min(100, m.ram.usage_pct)}%"></div></div>
+      <div class="hw-sub">Disponibile: ${m.ram.avail_gb} GB (${m.ram.usage_pct}%)</div></div>`;
     for (const g of m.gpus) {
       const vpct = g.vram_total_mb > 0 ? Math.round((g.vram_used_mb / g.vram_total_mb) * 100) : 0;
-      html += `
-        <div class="hw-card">
-          <div class="hw-title">${g.name} [${g.backend}]</div>
-          <div class="hw-val">Carico ${g.util_pct}% | VRAM ${(g.vram_used_mb/1024).toFixed(1)}/${(g.vram_total_mb/1024).toFixed(1)} GB</div>
-          <div class="meter"><div class="meter-fill" style="width:${Math.min(100, Math.max(g.util_pct, vpct))}%"></div></div>
-          <div class="hw-sub">Device ID: ${g.id}</div>
-        </div>
-      `;
+      html += `<div class="hw-card"><div class="hw-title">${g.name} [${g.backend}]</div>
+        <div class="hw-val">Carico ${g.util_pct}% | VRAM ${(g.vram_used_mb/1024).toFixed(1)}/${(g.vram_total_mb/1024).toFixed(1)} GB</div>
+        <div class="meter"><div class="meter-fill" style="width:${Math.min(100, Math.max(g.util_pct, vpct))}%"></div></div>
+        <div class="hw-sub">Device ID: ${g.id}</div></div>`;
     }
     for (const d of m.disks) {
-      html += `
-        <div class="hw-card">
-          <div class="hw-title">${d.label}</div>
-          <div class="hw-val">${d.used_gb} / ${d.total_gb} GB</div>
-          <div class="meter"><div class="meter-fill" style="width:${Math.min(100, d.usage_pct)}%"></div></div>
-          <div class="hw-sub">Liberi: ${d.free_gb} GB (${d.usage_pct}%)</div>
-        </div>
-      `;
+      html += `<div class="hw-card"><div class="hw-title">${d.label}</div><div class="hw-val">${d.used_gb} / ${d.total_gb} GB</div>
+        <div class="meter"><div class="meter-fill" style="width:${Math.min(100, d.usage_pct)}%"></div></div>
+        <div class="hw-sub">Liberi: ${d.free_gb} GB (${d.usage_pct}%)</div></div>`;
     }
     grid.innerHTML = html;
-
     const mt = document.getElementById("models-tbody");
-    if (m.models && m.models.length > 0) {
-      mt.innerHTML = m.models.map(x => `<tr><td class="mono">${x.name}</td><td>${x.size_gb} GB</td></tr>`).join("");
-    } else {
-      mt.innerHTML = `<tr><td colspan="2">Nessun modello rilevato in /opt/ai-shared/huggingface/hub</td></tr>`;
-    }
+    mt.innerHTML = (m.models && m.models.length > 0)
+      ? m.models.map(x => `<tr><td class="mono">${x.name}</td><td>${x.size_gb} GB</td></tr>`).join("")
+      : `<tr><td colspan="2">Nessun modello rilevato in /opt/ai-shared/huggingface/hub</td></tr>`;
   } catch (e) {}
 }
-
 async function refreshServices() {
   try {
-    const res = await fetch("/api/services");
-    const data = await res.json();
+    const res = await fetch("/api/services"); const data = await res.json();
     document.getElementById("host-ips").textContent = "IP: " + data.ips.join(" | ");
     const tbody = document.getElementById("svc-tbody");
     tbody.innerHTML = data.services.map(s => {
@@ -965,74 +847,42 @@ async function refreshServices() {
         ? `<span class="pill pill-alive">ALIVE (${s.active}/${s.sub})</span>`
         : `<span class="pill pill-dead">DOWN (${s.active}/${s.sub})</span>`;
       const endpoint = s.port !== "-" ? `${s.ip}:${s.port}` : "sessione utente";
-      const openBtn = s.url
-        ? `<a class="btn" href="${s.url}" target="_blank" rel="noopener">Apri Web UI</a>`
-        : "";
-      return `
-        <tr>
-          <td><strong>${s.name}</strong></td>
-          <td class="mono">${s.unit}</td>
-          <td>${badge}</td>
-          <td class="mono">PID ${s.pid} / ${s.mem_mb} MB</td>
-          <td class="mono">${endpoint}</td>
-          <td>
-            ${openBtn}
-            <button class="btn" onclick="selectConsole('${s.unit}', '${s.kind}', '${s.user || "root"}')">Console Web</button>
-          </td>
-        </tr>
-      `;
+      const openBtn = s.url ? `<a class="btn" href="${s.url}" target="_blank" rel="noopener">Apri Web UI</a>` : "";
+      return `<tr><td><strong>${s.name}</strong></td><td class="mono">${s.unit}</td><td>${badge}</td>
+        <td class="mono">PID ${s.pid} / ${s.mem_mb} MB</td><td class="mono">${endpoint}</td>
+        <td>${openBtn}<button class="btn" onclick="selectConsole('${s.unit}', '${s.kind}', '${s.user || "root"}')">Console Web</button></td></tr>`;
     }).join("");
   } catch (e) {}
 }
-
-refreshMetrics();
-refreshServices();
-refreshLogs();
-setInterval(refreshMetrics, 3000);
-setInterval(refreshServices, 4000);
-setInterval(refreshLogs, 4000);
+refreshMetrics(); refreshServices(); refreshLogs();
+setInterval(refreshMetrics, 3000); setInterval(refreshServices, 4000); setInterval(refreshLogs, 4000);
 </script>
 </body>
 </html>
 """
 
 class DashboardHandler(BaseHTTPRequestHandler):
-    def log_message(self, fmt, *args):
-        return
-
+    def log_message(self, fmt, *args): return
     def _send_json(self, payload, code=200):
         raw = json.dumps(payload).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(raw)))
-        self.end_headers()
-        self.wfile.write(raw)
-
+        self.send_response(code); self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path in ("/", "/index.html"):
             raw = HTML_PAGE.encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
         elif parsed.path == "/api/metrics":
-            self._send_json({
-                "cpu": get_cpu_metrics(),
-                "ram": get_ram_metrics(),
-                "disks": get_disk_metrics(),
-                "gpus": get_gpu_metrics(),
-                "models": get_shared_models(),
-            })
+            self._send_json({"cpu": get_cpu_metrics(), "ram": get_ram_metrics(), "disks": get_disk_metrics(), "gpus": get_gpu_metrics(), "models": get_shared_models()})
         elif parsed.path == "/api/services":
             self._send_json(get_services_status())
         elif parsed.path == "/api/logs":
             qs = parse_qs(parsed.query)
-            unit = qs.get("unit", ["fedora-ai-dashboard.service"])[0]
-            kind = qs.get("kind", ["system"])[0]
-            user = qs.get("user", ["root"])[0]
-            self._send_json({"unit": unit, "logs": get_service_logs(unit, kind=kind, user_name=user)})
+            self._send_json({"unit": qs.get("unit", ["fedora-ai-dashboard.service"])[0],
+                             "logs": get_service_logs(qs.get("unit", ["fedora-ai-dashboard.service"])[0],
+                                                      kind=qs.get("kind", ["system"])[0],
+                                                      user_name=qs.get("user", ["root"])[0])})
         else:
             self._send_json({"error": "Not found"}, 404)
 
@@ -1088,9 +938,7 @@ remove_dashboard() {
     systemctl disable fedora-ai-dashboard.service 2>/dev/null || true
     rm -f /etc/systemd/system/fedora-ai-dashboard.service
     close_firewall_port "$DASHBOARD_PORT"
-    if [[ "$PURGE_DATA" -eq 1 ]]; then
-        rm -rf "$DASHBOARD_DIR"
-    fi
+    [[ "$PURGE_DATA" -eq 1 ]] && rm -rf "$DASHBOARD_DIR"
     systemctl daemon-reload
     log_ok "Web Dashboard rimossa."
 }
@@ -1109,9 +957,7 @@ customize_dashboard() {
     read -r -p "Bind IP Dashboard [${DASHBOARD_BIND}]: " v; DASHBOARD_BIND="${v:-$DASHBOARD_BIND}"
     save_config
     ensure_base_stack
-    if [[ -f /etc/systemd/system/fedora-ai-dashboard.service ]]; then
-        install_dashboard
-    fi
+    [[ -f /etc/systemd/system/fedora-ai-dashboard.service ]] && install_dashboard
 }
 
 # ==============================================================================
@@ -1230,7 +1076,7 @@ customize_olo() {
 }
 
 # ==============================================================================
-# 1. UNSLOTH STUDIO
+# 1. UNSLOTH STUDIO + WRAPPER GLOBALE /usr/local/bin/unsloth
 # ==============================================================================
 install_unsloth() {
     require_root
@@ -1253,6 +1099,28 @@ install_unsloth() {
     unsloth_bin=$(find "${UNSLOTH_DIR}/studio-data" -maxdepth 4 -type f -name "unsloth" -executable | head -n 1 || true)
     [[ -z "$unsloth_bin" ]] && { log_err "Eseguibile unsloth non trovato."; return 1; }
 
+    # Wrapper globale in /usr/local/bin/unsloth per lancio da qualunque shell
+    cat > /usr/local/bin/unsloth <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ -f "${COMMON_ENV}" ]]; then
+    set -a
+    # shellcheck disable=SC1090
+    source "${COMMON_ENV}"
+    set +a
+fi
+
+UNSLOTH_BIN="\$(find "${UNSLOTH_DIR}/studio-data" -maxdepth 4 -type f -name "unsloth" -executable 2>/dev/null | head -n 1 || true)"
+if [[ -z "\$UNSLOTH_BIN" ]]; then
+    echo "Errore: eseguibile unsloth non trovato in ${UNSLOTH_DIR}/studio-data." >&2
+    exit 1
+fi
+
+exec "\$UNSLOTH_BIN" "\$@"
+EOF
+    chmod 755 /usr/local/bin/unsloth
+
     cat > /etc/systemd/system/unsloth-studio.service <<EOF
 [Unit]
 Description=Unsloth Studio Web UI
@@ -1266,7 +1134,7 @@ Group=${AI_GROUP}
 UMask=0002
 WorkingDirectory=${UNSLOTH_DIR}/studio-data
 EnvironmentFile=${COMMON_ENV}
-ExecStart=${unsloth_bin} studio -H ${HOST_IP_BIND} -p ${UNSLOTH_PORT}
+ExecStart=/usr/local/bin/unsloth studio -H ${HOST_IP_BIND} -p ${UNSLOTH_PORT}
 Restart=on-failure
 RestartSec=5
 
@@ -1275,17 +1143,18 @@ WantedBy=multi-user.target
 EOF
 
     apply_selinux_bin_context "${UNSLOTH_DIR}/studio-data/.*/bin(/.*)?"
+    apply_selinux_bin_context "/usr/local/bin/unsloth"
     open_firewall_port "$UNSLOTH_PORT"
     systemctl daemon-reload
     systemctl enable --now unsloth-studio.service
-    log_ok "Unsloth Studio attivo su porta ${UNSLOTH_PORT}."
+    log_ok "Unsloth Studio attivo su porta ${UNSLOTH_PORT} (comando globale: /usr/local/bin/unsloth)."
 }
 
 remove_unsloth() {
     require_root
     systemctl stop unsloth-studio.service 2>/dev/null || true
     systemctl disable unsloth-studio.service 2>/dev/null || true
-    rm -f /etc/systemd/system/unsloth-studio.service
+    rm -f /etc/systemd/system/unsloth-studio.service /usr/local/bin/unsloth
     close_firewall_port "$UNSLOTH_PORT"
     [[ "$PURGE_DATA" -eq 1 ]] && rm -rf "$UNSLOTH_DIR"
     systemctl daemon-reload
@@ -1294,6 +1163,7 @@ remove_unsloth() {
 
 test_unsloth() {
     systemctl is-active --quiet unsloth-studio.service && echo "[OK] Servizio unsloth-studio attivo" || echo "[FAIL] unsloth-studio non attivo"
+    command -v unsloth >/dev/null 2>&1 && echo "[OK] Comando globale unsloth -> $(command -v unsloth)" || echo "[FAIL] Comando globale unsloth non trovato"
     curl -fsS -m 5 "http://127.0.0.1:${UNSLOTH_PORT}/" >/dev/null && echo "[OK] HTTP porta ${UNSLOTH_PORT} raggiungibile" || echo "[WARN] Porta ${UNSLOTH_PORT} non risponde"
 }
 
@@ -1889,8 +1759,8 @@ install_forge() {
         [[ -d venv ]] || uv venv --python 3.10.14 venv
         venv/bin/python -m ensurepip --upgrade >/dev/null 2>&1 || true
         venv/bin/python -m pip install --disable-pip-version-check -q --upgrade pip 'setuptools<70' wheel
-        venv/bin/pip install --disable-pip-version-check -q -r requirements_versions.txt
-        venv/bin/pip install --disable-pip-version-check -q 'numpy==1.26.4' triton joblib
+        venv/bin/python -m pip install --disable-pip-version-check -q -r requirements_versions.txt
+        venv/bin/python -m pip install --disable-pip-version-check -q 'numpy==1.26.4' triton joblib
     "
 
     cat > /etc/systemd/system/homelab-ai-forge.service <<EOF
