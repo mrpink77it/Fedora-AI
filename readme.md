@@ -43,7 +43,7 @@ Il presente manuale descrive l'installazione, la verifica e la rimozione dello s
 |---|---|---|---|
 | 1 | Olo Desktop | github.com/benmyles/olo | Desktop BeOS-like (Rust/Wayland) + servizi utente systemd |
 | 2 | Unsloth Studio | github.com/unslothai/unsloth | Web UI di studio/fine-tuning; install.sh silenzioso |
-| 3 | Colibri | github.com/JustVugg/colibri | Motore di inferenza Vulkan multi-GPU; API OpenAI + Anthropic |
+| 3 | Web Dashboard | interno (server.py) | Monitor HW/servizi stile Olo/Haiku |
 | 4 | Apache Tika | tika.apache.org (jar 3.3.2) | Estrazione testo da documenti (PDF, Office, ...) |
 | 5 | Claude Code | github.com/anthropics/claude-code | CLI agentica; backend = Colibri |
 | 6 | Qdrant | github.com/qdrant/qdrant | Database vettoriale (ricerca semantica del vault) |
@@ -51,7 +51,6 @@ Il presente manuale descrive l'installazione, la verifica e la rimozione dello s
 | 8 | SurrealDB | github.com/surrealdb/surrealdb | DB multi-modello: metadati e oggetti del vault |
 | 9 | Dify | github.com/langgenius/dify | Piattaforma di workflow AI (Docker Compose) |
 | 10 | SD WebUI Forge | github.com/lllyasviel/stable-diffusion-webui-forge | Generazione immagini |
-| 11 | Web Dashboard | interno (server.py) | Monitor HW/servizi stile Olo/Haiku |
 
 ## 2.2 Interconnessioni (diagramma logico)
 
